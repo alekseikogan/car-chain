@@ -55,8 +55,10 @@ CARS = {
 
 # Мелкий лимит режет фразу посередине. Ноль overlap не оставляет её в соседнем куске.
 SMALL = RecursiveCharacterTextSplitter(chunk_size=160, chunk_overlap=0)
+
 # Абзацы в объявлениях короче 400 символов, поэтому кусок чаще совпадает с абзацем.
 BY_PARAGRAPH = RecursiveCharacterTextSplitter(chunk_size=400, chunk_overlap=50)
+
 # Родитель — около двух абзацев. Ребёнок — кусок, по которому ищем.
 PARENT = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=50)
 CHILD = RecursiveCharacterTextSplitter(chunk_size=180, chunk_overlap=20)
