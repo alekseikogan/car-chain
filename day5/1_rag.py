@@ -41,6 +41,8 @@ CARS = {
     },
 }
 
+splitter = RecursiveCharacterTextSplitter(chunk_size=150, chunk_overlap=30)
+
 for filename, extra in CARS.items():
     loader = TextLoader(DATA_DIR / filename, encoding="utf-8")
     docs = loader.load()
@@ -49,9 +51,15 @@ for filename, extra in CARS.items():
     # print(filename)
     print("page_content:", doc.page_content)
     # print("metadata от загрузчика:", doc.metadata)
+    chunks = splitter.split_text(doc.page_content)
+    print("chunks:", len(chunks))
+    for chunk in chunks:
+        print("---")
+        print(chunk)
+        print("---")
 
 
     # doc.metadata.update(extra)
 
     # print("metadata после добавления:", doc.metadata)
-    # print("---")
+    print("------")

@@ -1116,6 +1116,22 @@ typing-extensions = ">=4.7.0,<5.0.0"
 uuid-utils = ">=0.12.0,<1.0"
 
 [[package]]
+name = "langchain-experimental"
+version = "0.4.2"
+description = "Building applications with LLMs through composability"
+optional = false
+python-versions = "<4.0,>=3.10"
+groups = ["main"]
+files = [
+    {file = "langchain_experimental-0.4.2-py3-none-any.whl", hash = "sha256:fd98b9948cb6f991e0f632ea3d5fb839bcfe21e6d5a190a51126a76270a66d40"},
+    {file = "langchain_experimental-0.4.2.tar.gz", hash = "sha256:1130fa7ecad5959e687295b2f7850ae3e5d8eeee6796bf9e99910806475d8acc"},
+]
+
+[package.dependencies]
+langchain-community = ">=0.4.2,<1.0.0"
+langchain-core = ">=1.4.0,<2.0.0"
+
+[[package]]
 name = "langchain-openai"
 version = "1.7.2"
 description = "An integration package connecting OpenAI and LangChain"
@@ -3470,4 +3486,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.13"
-content-hash = "809de6dc2a7b50c06968f32d9ac6e4a8894ecda2810aee176022fd588a740cb8"
+content-hash = "e22ae354fb1692f5a5b6a2be3ac677cd7690c00ec2957f21cb3ae112a4b96b67"
