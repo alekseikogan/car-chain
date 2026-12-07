@@ -20,7 +20,8 @@ dependencies = [
     "langchain-community (>=0.4.2,<0.5.0)",
     "langchain-experimental (>=0.4.2,<0.5.0)",
     "langchain-chroma (>=1.2.0,<2.0.0)",
-    "rank-bm25 (>=0.2.2,<0.3.0)"
+    "rank-bm25 (>=0.2.2,<0.3.0)",
+    "langchain-cohere (>=0.6.0,<0.7.0)"
 ]
 
 

@@ -127,16 +127,24 @@ query_1 = "BMW 320d B47 "
 # query_2 = "автомобиль с дизельным мотором"
 # query_3 = "автомобиль с дорогим ремонтом"
 
-reranker = CohereRerank(
-    model="rerank-english-v3.0",
-    top_n=3,
+from langchain_classic.retrievers.document_compressors import (
+    DocumentCompressorPipeline,
+    LLMChainExtractor,
+)
+from langchain_openai import ChatOpenAI
+
+compressor = DocumentCompressorPipeline(
+    transformers=[
+        CohereRerank(model="rerank-multilingual-v3.0", top_n=2),      # 8 -> 2 лучших
+        LLMChainExtractor.from_llm(ChatOpenAI(model="gpt-4o-mini")),  # режем лишние строки
+    ]
 )
 
-reranker_retriever = ContextualCompressionRetriever(
+compressor_retriever = ContextualCompressionRetriever(
     base_retriever=hybrid_retriever,
-    base_compressor=reranker)
+    base_compressor=compressor)
 
-results = reranker_retriever.invoke(
+results = compressor_retriever.invoke(
     query_1
 )
 
