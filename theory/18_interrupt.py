@@ -127,7 +127,7 @@ config = {
 }
 
 initial_state = {
-    "car": "BMW 320i",
+    "car": "BMW 320d",
     "price": 0,
     "approved": None,
     "status": "new",
