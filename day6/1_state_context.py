@@ -7,7 +7,7 @@ from langchain_core.documents import Document
 from langgraph.checkpoint.memory import InMemorySaver
 from typing import Annotated
 from typing_extensions import TypedDict
-from langgraph.types import interrupt, Command
+from langgraph.types import interrupt, Command, Overwrite
 from langchain_core.runnables import RunnableConfig
 
 from langgraph.graph import StateGraph, START, END
@@ -107,13 +107,13 @@ class CarExpertInput(TypedDict):
 class CarExpertOutput(TypedDict):
     selected_car: dict | None
     reservation_id: int | None
-    status: str
+    status: str | None
 
 
 class CarExpertState(CarExpertInput, CarExpertOutput):
     cars: Annotated[list[dict], merge_cars]
-    allowed: bool
-    approved: bool
+    allowed: bool | None
+    approved: bool | None
 
 
 class CarExpertContext(TypedDict):
@@ -125,8 +125,8 @@ embedding_model = OpenAIEmbeddings(model="text-embedding-3-small")
 spiltter = RecursiveCharacterTextSplitter(chunk_size=100, chunk_overlap=20)
 
 chunks = spiltter.split_documents(ads)
-print(f'количество дкументов до разбивки: {len(ads)}')
-print(f'количество дкументов после разбивки: {len(chunks)}')
+print(f'количество документов до разбивки: {len(ads)}')
+print(f'количество документов после разбивки: {len(chunks)}')
 
 vector_store = Chroma.from_documents(
     documents=chunks,
@@ -196,6 +196,7 @@ def select_car(
         if car["id"] == target_id:
             return {
                 "selected_car": car,
+                "status": "car_selected"
             }
 
     return {"status": "car_not_selected"}
@@ -278,6 +279,19 @@ def check_selected_car(state: CarExpertState) -> bool:
     return state.get("selected_car") is not None
 
 
+def clear_state(state: CarExpertState):
+    """Чистит state перед новым запуском"""
+
+    return {
+        "cars": Overwrite([]),
+        "status": None,
+        "reservation_id": None,
+        "selected_car": None,
+        "allowed": None,
+        "approved": None,
+    }
+
+
 # опишем граф
 builder = StateGraph(
     CarExpertState,
@@ -286,11 +300,14 @@ builder = StateGraph(
     context_schema=CarExpertContext,
 )
 
-builder.add_edge(START, "vector_search")
-builder.add_edge(START, "sql_search")
+builder.add_node("clear_state", clear_state)
 builder.add_node("vector_search", vector_search)
 builder.add_node("sql_search", sql_search)
 builder.add_node("select_car", select_car)
+
+builder.add_edge(START, "clear_state")
+builder.add_edge("clear_state", "vector_search")
+builder.add_edge("clear_state", "sql_search")
 
 builder.add_edge(["vector_search", "sql_search"], "select_car")
 
@@ -336,21 +353,41 @@ config = {
 }
 global_context = CarExpertContext(user_id=1)
 
-result = graph.invoke(
-    {"query": "BMW 320i"},
-    config,
-    context=global_context
-)
+# result = graph.invoke(
+#     {"query": "Toyota Camry"},
+#     config,
+#     context=global_context
+# )
+#
+# while result.get("__interrupt__"):
+#     print("\n=== Встретили __interrupt__ ===")
+#     payload = result["__interrupt__"][0].value
+#     for car in payload.get("cars", []):
+#         print(f'id={car["id"]}  {car["model"]}  {car["year"]}  {car["fuel"]}  ({car["source"]})')
+#     answer = input(payload["question"] + "\n> ")
+#     result = graph.invoke(Command(resume=answer), config, context=global_context)
+#
+# print("\nFINAL RESULT:")
+# print(result)
 
-while result.get("__interrupt__"):
-    print("\n=== Встретили __interrupt__ ===")
-    payload = result["__interrupt__"][0].value
-    for car in payload.get("cars", []):
-        print(f'id={car["id"]}  {car["model"]}  {car["year"]}  {car["fuel"]}  ({car["source"]})')
-    answer = input(payload["question"] + "\n> ")
-    result = graph.invoke(Command(resume=answer), config, context=global_context)
+def run(query: str) -> None:
+    print(f"\n########## НОВЫЙ ПОИСК: {query} ##########")
+    result = graph.invoke({"query": query}, config, context=global_context)
 
-print("\nFINAL RESULT:")
-print(result)
+    while result.get("__interrupt__"):
+        print("\n=== Встретили __interrupt__ ===")
+        payload = result["__interrupt__"][0].value
+        for car in payload.get("cars", []):
+            print(f'id={car["id"]}  {car["model"]}  {car["year"]}  {car["fuel"]}  ({car["source"]})')
+        answer = input(payload["question"] + "\n> ")
+        result = graph.invoke(Command(resume=answer), config, context=global_context)
+
+    print("\nFINAL RESULT:", result)
+    print("FULL STATE:", graph.get_state(config).values)
+
+
+run("BMW 320i")      # выбери 2, ответь yes
+run("Toyota Camry")  # введи 999
+run("Toyota Camry")  # выбери 4, ответь no
 
 # poetry run python day6/1_state_context.py
